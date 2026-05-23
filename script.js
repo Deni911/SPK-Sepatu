@@ -1,0 +1,640 @@
+let kriteria = [];
+let alternatif = [];
+let pendingDeleteId = null;
+
+const tbodyKriteria = document.getElementById("tbodyKriteria");
+const tbodyAlternatif = document.getElementById("tbodyAlternatif");
+const formPenilaian = document.getElementById("formPenilaian");
+const hasilDiv = document.getElementById("hasil");
+const confirmModal = document.getElementById("confirmModal");
+const totalBobotInfo = document.getElementById("totalBobotInfo");
+
+// Fungsi untuk menampilkan notifikasi modal dengan callback optional
+function showNotification(message, callback = null) {
+  const notification = document.createElement("div");
+  notification.className = "notification-popup";
+  notification.style.cssText = `
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    z-index: 10000;
+    text-align: center;
+    min-width: 300px;
+    font-family: Arial, sans-serif;
+  `;
+  notification.innerHTML = `
+    <p style="margin: 0 0 20px 0; font-size: 16px; color: #333;">${message}</p>
+    <button style="
+      padding: 10px 30px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    ">OK</button>
+  `;
+
+  const overlay = document.createElement("div");
+  overlay.className = "notification-overlay";
+  overlay.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9999;
+  `;
+
+  const closeNotification = () => {
+    notification.remove();
+    overlay.remove();
+    if (callback) callback();
+  };
+
+  overlay.addEventListener("click", closeNotification);
+  notification
+    .querySelector("button")
+    .addEventListener("click", closeNotification);
+
+  document.body.appendChild(overlay);
+  document.body.appendChild(notification);
+}
+
+// Fungsi hitung dan tampilkan total bobot
+function updateTotalBobot() {
+  const total = kriteria.reduce((sum, item) => sum + item.bobot, 0);
+  const totalRounded = Math.round(total * 100) / 100;
+
+  let statusColor = "#ff6b6b";
+  let statusText = "";
+
+  if (totalRounded === 1) {
+    statusColor = "#4CAF50";
+    statusText = "✓ Total Bobot: 1";
+  } else if (totalRounded < 1) {
+    const kurang = Math.round((1 - totalRounded) * 100) / 100;
+    statusColor = "#FFA500";
+    statusText = `Total Bobot: ${totalRounded} | Kurang: ${kurang}`;
+  } else {
+    const lebih = Math.round((totalRounded - 1) * 100) / 100;
+    statusColor = "#ff6b6b";
+    statusText = `Total Bobot: ${totalRounded} | Lebih: ${lebih}`;
+  }
+
+  totalBobotInfo.style.background = statusColor;
+  totalBobotInfo.style.color = "#fff";
+  totalBobotInfo.textContent = statusText;
+}
+
+// Reset modal saat load
+if (confirmModal) {
+  confirmModal.style.display = "none";
+  confirmModal.style.visibility = "hidden";
+}
+
+loadKriteria();
+loadAlternatif();
+
+async function loadKriteria() {
+  try {
+    const response = await fetch("api/get_kriteria.php");
+
+    const data = await response.json();
+
+    kriteria = data.map((item) => ({
+      id: item.id,
+      nama: item.nama_kriteria,
+      tipe: item.tipe,
+      bobot: parseFloat(item.bobot),
+    }));
+
+    renderKriteria();
+  } catch (error) {
+    console.error("Gagal load kriteria:", error);
+  }
+}
+
+async function loadAlternatif() {
+  try {
+    const response = await fetch("api/get_alternatif.php");
+
+    const data = await response.json();
+
+    alternatif = data.map((item) => ({
+      id: item.id,
+      nama: item.nama_sepatu,
+      nilai: {},
+    }));
+
+    renderAlternatif();
+  } catch (error) {
+    console.error("Gagal load alternatif:", error);
+  }
+}
+
+async function tambahKriteria() {
+  const nama = document.getElementById("namaKriteria").value.trim();
+  const tipe = document.getElementById("tipeKriteria").value;
+  const bobot = parseFloat(document.getElementById("bobotKriteria").value);
+
+  if (!nama || isNaN(bobot)) {
+    showNotification("Lengkapi data kriteria");
+    return;
+  }
+
+  // Validasi total bobot tidak boleh melebihi 1
+  const totalBobotBaru =
+    kriteria.reduce((sum, item) => sum + item.bobot, 0) + bobot;
+  const totalRounded = Math.round(totalBobotBaru * 100) / 100;
+
+  if (totalRounded > 1) {
+    const lebih = Math.round((totalRounded - 1) * 100) / 100;
+    const bobotMaksimal =
+      Math.round(
+        (1 - kriteria.reduce((sum, item) => sum + item.bobot, 0)) * 100,
+      ) / 100;
+
+    showNotification(
+      `Bobot tidak boleh melebihi 1. Saat ini akan lebih ${lebih}. Bobot maksimal: ${bobotMaksimal}`,
+      () => {
+        // Callback: otomatis set bobot ke nilai maksimal
+        document.getElementById("bobotKriteria").value = bobotMaksimal;
+      },
+    );
+    return;
+  }
+
+  try {
+    await fetch("api/tambah_kriteria.php", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        nama_kriteria: nama,
+        tipe: tipe,
+        bobot: bobot,
+      }),
+    });
+
+    document.getElementById("namaKriteria").value = "";
+    document.getElementById("bobotKriteria").value = "";
+
+    loadKriteria();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function renderKriteria() {
+  tbodyKriteria.innerHTML = "";
+
+  kriteria.forEach((item, index) => {
+    tbodyKriteria.innerHTML += `
+      <tr>
+        <td>
+          <input
+            type="text"
+            id="edit-nama-${index}"
+            value="${item.nama}"
+            class="input-edit"
+          >
+        </td>
+        <td>
+          <select id="edit-tipe-${index}" class="input-edit">
+            <option value="benefit" ${item.tipe === "benefit" ? "selected" : ""}>Benefit</option>
+            <option value="cost" ${item.tipe === "cost" ? "selected" : ""}>Cost</option>
+          </select>
+        </td>
+        <td>
+          <input
+            type="number"
+            id="edit-bobot-${index}"
+            value="${item.bobot}"
+            class="input-edit"
+            step="0.01"
+          >
+        </td>
+        <td class="action-buttons">
+          <button
+            class="btn-edit"
+            onclick="editKriteria(${index})"
+          >
+            Simpan
+          </button>
+          <button
+            class="btn-hapus"
+            onclick="hapusKriteria(${index})"
+          >
+            Hapus
+          </button>
+        </td>
+      </tr>
+    `;
+  });
+
+  renderFormPenilaian();
+  updateTotalBobot();
+}
+
+async function editKriteria(index) {
+  const nama = document.getElementById(`edit-nama-${index}`).value.trim();
+  const tipe = document.getElementById(`edit-tipe-${index}`).value;
+  const bobot = parseFloat(
+    document.getElementById(`edit-bobot-${index}`).value,
+  );
+
+  if (!nama || isNaN(bobot)) {
+    showNotification("Lengkapi data kriteria");
+    return;
+  }
+
+  // Hitung total bobot baru (exclude bobot lama dari kriteria ini)
+  const totalBobotLain = kriteria.reduce(
+    (sum, item, i) => (i !== index ? sum + item.bobot : sum),
+    0,
+  );
+  const totalBobotBaru = totalBobotLain + bobot;
+  const totalRounded = Math.round(totalBobotBaru * 100) / 100;
+
+  // Validasi total bobot tidak boleh melebihi 1
+  if (totalRounded > 1) {
+    const lebih = Math.round((totalRounded - 1) * 100) / 100;
+    const bobotMaksimal = Math.round((1 - totalBobotLain) * 100) / 100;
+
+    showNotification(
+      `Bobot tidak boleh melebihi 1. Saat ini akan lebih ${lebih}. Bobot maksimal untuk perubahan ini: ${bobotMaksimal}`,
+      () => {
+        // Callback: otomatis set bobot ke nilai maksimal
+        document.getElementById(`edit-bobot-${index}`).value = bobotMaksimal;
+      },
+    );
+    return;
+  }
+
+  try {
+    await fetch("api/edit_kriteria.php", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: kriteria[index].id,
+        nama_kriteria: nama,
+        tipe: tipe,
+        bobot: bobot,
+      }),
+    });
+
+    loadKriteria();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function hapusKriteria(index) {
+  const kriteriaName = kriteria[index].nama;
+
+  try {
+    await fetch("api/hapus_kriteria.php", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: kriteria[index].id,
+      }),
+    });
+
+    showNotification(`Kriteria '${kriteriaName}' berhasil dihapus`);
+    loadKriteria();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function tambahAlternatif() {
+  const nama = document.getElementById("namaSepatu").value.trim();
+
+  if (!nama) {
+    alert("Masukkan nama sepatu");
+    return;
+  }
+
+  try {
+    await fetch("api/tambah_alternatif.php", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        nama_sepatu: nama,
+      }),
+    });
+
+    document.getElementById("namaSepatu").value = "";
+
+    loadAlternatif();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function editAlternatif(id) {
+  const namaBaru = document.getElementById(`edit-${id}`).value.trim();
+
+  if (!namaBaru) {
+    alert("Nama sepatu tidak boleh kosong");
+    return;
+  }
+
+  try {
+    await fetch("api/edit_alternatif.php", {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        id: id,
+        nama_sepatu: namaBaru,
+      }),
+    });
+
+    loadAlternatif();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function hapusAlternatif(id) {
+  showConfirmation("Yakin ingin menghapus data?", id);
+}
+
+function showConfirmation(message, id) {
+  pendingDeleteId = id;
+  document.getElementById("modalMessage").textContent = message;
+  confirmModal.style.display = "flex";
+  confirmModal.style.visibility = "visible";
+}
+
+async function confirmAction() {
+  if (pendingDeleteId === null) return;
+
+  try {
+    await fetch("api/hapus_alternatif.php", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: pendingDeleteId,
+      }),
+    });
+
+    cancelAction();
+    loadAlternatif();
+  } catch (error) {
+    console.error(error);
+    cancelAction();
+  }
+}
+
+function cancelAction() {
+  confirmModal.style.display = "none";
+  confirmModal.style.visibility = "hidden";
+  pendingDeleteId = null;
+}
+
+function renderAlternatif() {
+  tbodyAlternatif.innerHTML = "";
+
+  alternatif.forEach((item) => {
+    tbodyAlternatif.innerHTML += `
+      <tr>
+
+        <td>
+
+          <input
+            type="text"
+            id="edit-${item.id}"
+            value="${item.nama}"
+            class="input-edit"
+          >
+
+        </td>
+
+        <td class="action-buttons">
+
+          <button
+            class="btn-edit"
+            onclick="editAlternatif(${item.id})"
+          >
+            Simpan
+          </button>
+
+          <button
+            class="btn-hapus"
+            onclick="hapusAlternatif(${item.id})"
+          >
+            Hapus
+          </button>
+
+        </td>
+
+      </tr>
+    `;
+  });
+
+  renderFormPenilaian();
+}
+
+function renderFormPenilaian() {
+  formPenilaian.innerHTML = "";
+
+  // Reset shadow dari notifikasi
+  document
+    .querySelectorAll(".notification-overlay")
+    .forEach((el) => el.remove());
+
+  if (kriteria.length === 0 || alternatif.length === 0) {
+    formPenilaian.innerHTML = `
+      <p>Tambahkan kriteria dan alternatif terlebih dahulu.</p>
+    `;
+    return;
+  }
+
+  alternatif.forEach((alt, index) => {
+    let html = `
+      <div class="penilaian-box">
+        <h3>${alt.nama}</h3>
+
+        <div class="penilaian-grid">
+    `;
+
+    kriteria.forEach((krit) => {
+      let inputAttributes = 'type="number"';
+      let labelText = krit.nama;
+      let maxValue = null;
+      let minValue = null;
+      let namaKriteria = krit.nama.toLowerCase();
+
+      // Tambah batasan untuk ketahanan dan kenyamanan (1-10)
+      if (
+        namaKriteria.includes("ketahanan") ||
+        namaKriteria.includes("kenyamanan")
+      ) {
+        inputAttributes = 'type="number" min="1" max="10"';
+        maxValue = 10;
+        minValue = 1;
+      }
+
+      // Tambah satuan untuk berat dengan batasan max 1000gr
+      if (namaKriteria.includes("berat")) {
+        labelText = `${krit.nama} (gr)`;
+        inputAttributes = 'type="number" max="1000" min="0"';
+        maxValue = 1000;
+        minValue = 0;
+      }
+
+      html += `
+        <div>
+          <label>${labelText}</label>
+
+          <input
+            ${inputAttributes}
+            id="${index}-${krit.nama}"
+            class="input-penilaian"
+            data-max="${maxValue}"
+            data-min="${minValue}"
+            data-kriteria="${namaKriteria}"
+            placeholder="Input nilai ${krit.nama}"
+          >
+        </div>
+      `;
+    });
+
+    html += `
+        </div>
+      </div>
+    `;
+
+    formPenilaian.innerHTML += html;
+  });
+
+  // Tambahkan event listener untuk validasi input
+  document.querySelectorAll(".input-penilaian").forEach((input) => {
+    input.addEventListener("input", function () {
+      const maxVal = this.getAttribute("data-max");
+      const minVal = this.getAttribute("data-min");
+      const kriteria = this.getAttribute("data-kriteria");
+      let nilai = parseFloat(this.value);
+
+      if (maxVal !== "null" && nilai > maxVal) {
+        this.value = maxVal;
+        let namaField = kriteria.includes("ketahanan")
+          ? "Ketahanan"
+          : kriteria.includes("kenyamanan")
+            ? "Kenyamanan"
+            : kriteria.includes("berat")
+              ? "Berat"
+              : kriteria;
+        showNotification(`${namaField} hanya boleh maksimal ${maxVal}`);
+      }
+
+      if (minVal !== "null" && nilai < minVal && this.value !== "") {
+        this.value = minVal;
+        showNotification(`${namaField} minimal harus ${minVal}`);
+      }
+    });
+  });
+}
+
+function hitungSAW() {
+  if (kriteria.length === 0 || alternatif.length === 0) {
+    showNotification("Data belum lengkap");
+    return;
+  }
+
+  // Validasi semua penilaian harus diisi
+  for (let index = 0; index < alternatif.length; index++) {
+    for (let krit of kriteria) {
+      const input = document.getElementById(`${index}-${krit.nama}`).value;
+      if (input === "" || input === null) {
+        showNotification(
+          `Lengkapi penilaian untuk ${alternatif[index].nama} - ${krit.nama}`,
+        );
+        return;
+      }
+    }
+  }
+
+  alternatif.forEach((alt, index) => {
+    kriteria.forEach((krit) => {
+      const input = document.getElementById(`${index}-${krit.nama}`).value;
+
+      alt.nilai[krit.nama] = parseFloat(input);
+    });
+  });
+
+  const hasil = alternatif.map((alt) => {
+    let total = 0;
+
+    kriteria.forEach((krit) => {
+      const semuaNilai = alternatif.map((a) => a.nilai[krit.nama]);
+
+      let normalisasi = 0;
+
+      if (krit.tipe === "benefit") {
+        const max = Math.max(...semuaNilai);
+
+        normalisasi = alt.nilai[krit.nama] / max;
+      } else {
+        const min = Math.min(...semuaNilai);
+
+        normalisasi = min / alt.nilai[krit.nama];
+      }
+
+      total += normalisasi * krit.bobot;
+    });
+
+    return {
+      nama: alt.nama,
+      nilai: total.toFixed(4),
+    };
+  });
+
+  hasil.sort((a, b) => b.nilai - a.nilai);
+
+  tampilkanHasil(hasil);
+}
+
+function tampilkanHasil(data) {
+  hasilDiv.innerHTML = "";
+
+  data.forEach((item, index) => {
+    hasilDiv.innerHTML += `
+      <div class="hasil-item ${index === 0 ? "rank-1" : ""}">
+        
+        <h3>Peringkat ${index + 1}</h3>
+
+        <p>
+          <strong>${item.nama}</strong>
+        </p>
+
+        <p>
+          Nilai Preferensi : ${item.nilai}
+        </p>
+
+      </div>
+    `;
+  });
+}

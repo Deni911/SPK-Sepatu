@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RunChoice - SPK Sepatu Lari</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>RunChoice</h1>
+        <p>Sistem Pendukung Keputusan Pemilihan Sepatu Lari Metode SAW</p>
+      </div>
+
+      <!-- KRITERIA -->
+      <div class="card">
+        <div class="card-title">
+          <h2>Data Kriteria</h2>
+        </div>
+
+        <div class="form-grid">
+          <input type="text" id="namaKriteria" placeholder="Nama Kriteria" />
+
+          <select id="tipeKriteria">
+            <option value="benefit">Benefit</option>
+            <option value="cost">Cost</option>
+          </select>
+
+          <input type="number" id="bobotKriteria" placeholder="Bobot" />
+
+          <button onclick="tambahKriteria()">Tambah</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Nama Kriteria</th>
+              <th>Tipe</th>
+              <th>Bobot</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+
+          <tbody id="tbodyKriteria"></tbody>
+        </table>
+
+        <div
+          id="totalBobotInfo"
+          style="
+            margin-top: 15px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+          "
+        ></div>
+      </div>
+
+      <!-- ALTERNATIF -->
+      <div class="card">
+        <div class="card-title">
+          <h2>Data Alternatif</h2>
+        </div>
+
+        <div class="form-grid-alternatif">
+          <input type="text" id="namaSepatu" placeholder="Nama Sepatu" />
+
+          <button onclick="tambahAlternatif()">Tambah Sepatu</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Nama Sepatu</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+
+          <tbody id="tbodyAlternatif"></tbody>
+        </table>
+      </div>
+
+      <!-- PENILAIAN -->
+      <div class="card">
+        <div class="card-title">
+          <h2>Input Penilaian</h2>
+        </div>
+
+        <div id="formPenilaian"></div>
+
+        <button class="btn-hitung" onclick="hitungSAW()">
+          Hitung Ranking SAW
+        </button>
+      </div>
+
+      <!-- HASIL -->
+      <div class="card">
+        <div class="card-title">
+          <h2>Hasil Ranking</h2>
+        </div>
+
+        <div id="hasil"></div>
+      </div>
+    </div>
+
+    <!-- MODAL NOTIFIKASI -->
+    <div id="confirmModal" class="modal-overlay">
+      <div class="modal-content">
+        <h3 id="modalTitle">Konfirmasi</h3>
+        <p id="modalMessage"></p>
+        <div class="modal-buttons">
+          <button class="btn-confirm" onclick="confirmAction()">
+            Ya, Hapus
+          </button>
+          <button class="btn-cancel" onclick="cancelAction()">Batal</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
