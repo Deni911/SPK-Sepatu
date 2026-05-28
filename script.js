@@ -1,3 +1,14 @@
+import {
+  getKriteria,
+  tambahKriteria as dbTambahKriteria,
+  editKriteria as dbEditKriteria,
+  hapusKriteria as dbHapusKriteria,
+  getAlternatif,
+  tambahAlternatif as dbTambahAlternatif,
+  editAlternatif as dbEditAlternatif,
+  hapusAlternatif as dbHapusAlternatif,
+} from "./db.js";
+
 let kriteria = [];
 let alternatif = [];
 let pendingDeleteId = null;
@@ -104,9 +115,7 @@ loadAlternatif();
 
 async function loadKriteria() {
   try {
-    const response = await fetch("api/get_kriteria.php");
-
-    const data = await response.json();
+    const data = await getKriteria();
 
     kriteria = data.map((item) => ({
       id: item.id,
@@ -123,9 +132,7 @@ async function loadKriteria() {
 
 async function loadAlternatif() {
   try {
-    const response = await fetch("api/get_alternatif.php");
-
-    const data = await response.json();
+    const data = await getAlternatif();
 
     alternatif = data.map((item) => ({
       id: item.id,
@@ -172,17 +179,7 @@ async function tambahKriteria() {
   }
 
   try {
-    await fetch("api/tambah_kriteria.php", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        nama_kriteria: nama,
-        tipe: tipe,
-        bobot: bobot,
-      }),
-    });
+    await dbTambahKriteria(nama, tipe, bobot);
 
     document.getElementById("namaKriteria").value = "";
     document.getElementById("bobotKriteria").value = "";
@@ -280,18 +277,7 @@ async function editKriteria(index) {
   }
 
   try {
-    await fetch("api/edit_kriteria.php", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        id: kriteria[index].id,
-        nama_kriteria: nama,
-        tipe: tipe,
-        bobot: bobot,
-      }),
-    });
+    await dbEditKriteria(kriteria[index].id, nama, tipe, bobot);
 
     loadKriteria();
   } catch (error) {
@@ -303,15 +289,7 @@ async function hapusKriteria(index) {
   const kriteriaName = kriteria[index].nama;
 
   try {
-    await fetch("api/hapus_kriteria.php", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        id: kriteria[index].id,
-      }),
-    });
+    await dbHapusKriteria(kriteria[index].id);
 
     showNotification(`Kriteria '${kriteriaName}' berhasil dihapus`);
     loadKriteria();
@@ -329,15 +307,7 @@ async function tambahAlternatif() {
   }
 
   try {
-    await fetch("api/tambah_alternatif.php", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        nama_sepatu: nama,
-      }),
-    });
+    await dbTambahAlternatif(nama);
 
     document.getElementById("namaSepatu").value = "";
 
@@ -356,18 +326,7 @@ async function editAlternatif(id) {
   }
 
   try {
-    await fetch("api/edit_alternatif.php", {
-      method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-      },
-
-      body: JSON.stringify({
-        id: id,
-        nama_sepatu: namaBaru,
-      }),
-    });
+    await dbEditAlternatif(id, namaBaru);
 
     loadAlternatif();
   } catch (error) {
@@ -390,15 +349,7 @@ async function confirmAction() {
   if (pendingDeleteId === null) return;
 
   try {
-    await fetch("api/hapus_alternatif.php", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        id: pendingDeleteId,
-      }),
-    });
+    await dbHapusAlternatif(pendingDeleteId);
 
     cancelAction();
     loadAlternatif();
@@ -457,6 +408,20 @@ function renderAlternatif() {
   renderFormPenilaian();
 }
 
+// ========== HELPER FUNCTIONS ==========
+
+// Format number as Rupiah (e.g., 1200000 -> 1.200.000)
+function formatRupiah(num) {
+  if (!num && num !== 0) return "";
+  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+// Parse Rupiah format to number (e.g., "1.200.000" -> 1200000)
+function parseRupiah(str) {
+  if (!str) return 0;
+  return parseInt(str.replace(/\./g, ""), 10) || 0;
+}
+
 function renderFormPenilaian() {
   formPenilaian.innerHTML = "";
 
@@ -505,6 +470,12 @@ function renderFormPenilaian() {
         minValue = 0;
       }
 
+      // Input Harga dengan format Rupiah
+      if (namaKriteria.includes("harga")) {
+        labelText = `${krit.nama} (Rp)`;
+        inputAttributes = 'type="text"'; // Text untuk format Rupiah
+      }
+
       html += `
         <div>
           <label>${labelText}</label>
@@ -516,7 +487,7 @@ function renderFormPenilaian() {
             data-max="${maxValue}"
             data-min="${minValue}"
             data-kriteria="${namaKriteria}"
-            placeholder="Input nilai ${krit.nama}"
+            placeholder="${namaKriteria.includes("harga") ? "Cth: 1200000" : `Input nilai ${krit.nama}`}"
           >
         </div>
       `;
@@ -536,7 +507,19 @@ function renderFormPenilaian() {
       const maxVal = this.getAttribute("data-max");
       const minVal = this.getAttribute("data-min");
       const kriteria = this.getAttribute("data-kriteria");
-      let nilai = parseFloat(this.value);
+
+      // Extract numeric value (remove format if exists)
+      let nilai = parseFloat(this.value.replace(/\./g, ""));
+
+      // Auto-format Rupiah untuk Harga
+      if (kriteria.includes("harga")) {
+        if (!isNaN(nilai) && nilai !== "") {
+          this.value = formatRupiah(nilai);
+        }
+        return; // Skip validasi untuk Harga
+      }
+
+      if (isNaN(nilai)) return;
 
       if (maxVal !== "null" && nilai > maxVal) {
         this.value = maxVal;
@@ -581,7 +564,15 @@ function hitungSAW() {
     kriteria.forEach((krit) => {
       const input = document.getElementById(`${index}-${krit.nama}`).value;
 
-      alt.nilai[krit.nama] = parseFloat(input);
+      // Parse Rupiah format jika kriteria adalah Harga
+      let nilai;
+      if (krit.nama.toLowerCase().includes("harga")) {
+        nilai = parseRupiah(input);
+      } else {
+        nilai = parseFloat(input);
+      }
+
+      alt.nilai[krit.nama] = nilai;
     });
   });
 
@@ -638,3 +629,14 @@ function tampilkanHasil(data) {
     `;
   });
 }
+
+// ========== EXPOSE FUNCTIONS TO WINDOW FOR HTML ONCLICK ==========
+window.tambahKriteria = tambahKriteria;
+window.editKriteria = editKriteria;
+window.hapusKriteria = hapusKriteria;
+window.tambahAlternatif = tambahAlternatif;
+window.editAlternatif = editAlternatif;
+window.hapusAlternatif = hapusAlternatif;
+window.confirmAction = confirmAction;
+window.cancelAction = cancelAction;
+window.hitungSAW = hitungSAW;
