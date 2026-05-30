@@ -9,9 +9,16 @@ import {
   hapusAlternatif as dbHapusAlternatif,
 } from "./db.js";
 
+import {
+  getCurrentUser,
+  logoutUser,
+  onAuthStateChange,
+} from "./supabaseConfig.js";
+
 let kriteria = [];
 let alternatif = [];
 let pendingDeleteId = null;
+let currentUser = null;
 
 const tbodyKriteria = document.getElementById("tbodyKriteria");
 const tbodyAlternatif = document.getElementById("tbodyAlternatif");
@@ -19,6 +26,98 @@ const formPenilaian = document.getElementById("formPenilaian");
 const hasilDiv = document.getElementById("hasil");
 const confirmModal = document.getElementById("confirmModal");
 const totalBobotInfo = document.getElementById("totalBobotInfo");
+
+// ========== AUTH FUNCTIONS ==========
+
+// Check user session dan redirect ke login jika belum login
+async function checkAuth() {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      // Redirect ke login page
+      window.location.href = "login.html";
+      return false;
+    }
+    currentUser = user;
+    setupUserHeader();
+    return true;
+  } catch (error) {
+    console.error("Auth error:", error);
+    window.location.href = "login.html";
+    return false;
+  }
+}
+
+// Setup header dengan user info dan logout button
+function setupUserHeader() {
+  const header = document.querySelector(".header");
+  const existingLogoutBtn = document.getElementById("logoutBtn");
+
+  if (!existingLogoutBtn) {
+    const logoutBtn = document.createElement("button");
+    logoutBtn.id = "logoutBtn";
+    logoutBtn.textContent = "Logout";
+    logoutBtn.style.cssText = `
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      padding: 10px 20px;
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: 0.3s;
+    `;
+
+    logoutBtn.addEventListener("mouseover", () => {
+      logoutBtn.style.background = "#ff5252";
+    });
+
+    logoutBtn.addEventListener("mouseout", () => {
+      logoutBtn.style.background = "#ff6b6b";
+    });
+
+    logoutBtn.addEventListener("click", handleLogout);
+
+    header.style.position = "relative";
+    header.appendChild(logoutBtn);
+
+    // Tambah user email info
+    const userInfo = document.createElement("p");
+    userInfo.id = "userInfo";
+    userInfo.textContent = `Logged in as: ${currentUser.email}`;
+    userInfo.style.cssText = `
+      font-size: 12px;
+      color: #666;
+      margin-top: 10px;
+    `;
+    header.appendChild(userInfo);
+  }
+}
+
+// Handle logout
+async function handleLogout() {
+  try {
+    await logoutUser();
+    window.location.href = "login.html";
+  } catch (error) {
+    console.error("Logout error:", error);
+    showNotification("Gagal logout: " + error.message);
+  }
+}
+
+// Subscribe to auth state changes
+onAuthStateChange((user) => {
+  if (user) {
+    currentUser = user;
+    setupUserHeader();
+  } else {
+    window.location.href = "login.html";
+  }
+});
 
 // Fungsi untuk menampilkan notifikasi modal dengan callback optional
 function showNotification(message, callback = null) {
@@ -110,8 +209,13 @@ if (confirmModal) {
   confirmModal.style.visibility = "hidden";
 }
 
-loadKriteria();
-loadAlternatif();
+// Check auth sebelum load data
+checkAuth().then((isAuth) => {
+  if (isAuth) {
+    loadKriteria();
+    loadAlternatif();
+  }
+});
 
 async function loadKriteria() {
   try {

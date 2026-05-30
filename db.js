@@ -1,6 +1,6 @@
 import { supabase } from "./supabaseConfig.js";
 
-// ========== KRITERIA FUNCTIONS ==========
+// KRITERIA FUNCTIONS
 
 export async function getKriteria() {
   const { data, error } = await supabase.from("kriteria").select("*");
@@ -63,7 +63,7 @@ export async function hapusKriteria(id) {
   return data;
 }
 
-// ========== ALTERNATIF FUNCTIONS ==========
+// ALTERNATIF FUNCTIONS 
 
 export async function getAlternatif() {
   const { data, error } = await supabase.from("alternatif").select("*");
