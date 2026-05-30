@@ -54,47 +54,91 @@ function setupUserHeader() {
   const existingLogoutBtn = document.getElementById("logoutBtn");
 
   if (!existingLogoutBtn) {
+    const headerControl = document.createElement("div");
+    headerControl.id = "headerControl";
+    headerControl.style.cssText = `
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  backdrop-filter: blur(10px);
+  background: rgba(30, 41, 59, 0.95);
+  padding: 15px 20px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+`; 
+
+    // User info
+    const userInfo = document.createElement("p");
+    userInfo.id = "userInfo";
+    userInfo.textContent = `${currentUser.email}`;
+    userInfo.style.cssText = `
+      font-size: 12px;
+      color: #cbd5e1;
+      margin: 0;
+      font-weight: 500;
+    `;
+
+    // Logout button
     const logoutBtn = document.createElement("button");
     logoutBtn.id = "logoutBtn";
     logoutBtn.textContent = "Logout";
     logoutBtn.style.cssText = `
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      padding: 10px 20px;
-      background: #ff6b6b;
+      padding: 10px 18px;
+      background: #dc2626;
       color: white;
       border: none;
-      border-radius: 5px;
+      border-radius: 8px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
-      transition: 0.3s;
+      transition: all 0.3s ease;
+      min-width: 100px;
+      text-align: center;
     `;
 
     logoutBtn.addEventListener("mouseover", () => {
-      logoutBtn.style.background = "#ff5252";
+      logoutBtn.style.background = "#b91c1c";
+      logoutBtn.style.transform = "translateY(-2px)";
     });
 
     logoutBtn.addEventListener("mouseout", () => {
-      logoutBtn.style.background = "#ff6b6b";
+      logoutBtn.style.background = "#dc2626";
+      logoutBtn.style.transform = "translateY(0)";
     });
 
     logoutBtn.addEventListener("click", handleLogout);
 
-    header.style.position = "relative";
-    header.appendChild(logoutBtn);
+    headerControl.appendChild(userInfo);
+    headerControl.appendChild(logoutBtn);
+    document.body.appendChild(headerControl);
 
-    // Tambah user email info
-    const userInfo = document.createElement("p");
-    userInfo.id = "userInfo";
-    userInfo.textContent = `Logged in as: ${currentUser.email}`;
-    userInfo.style.cssText = `
-      font-size: 12px;
-      color: #666;
-      margin-top: 10px;
-    `;
-    header.appendChild(userInfo);
+    // Add media query handler untuk responsive
+    const handleResize = () => {
+      if (window.innerWidth < 480) {
+        headerControl.style.top = "10px";
+        headerControl.style.right = "10px";
+        headerControl.style.padding = "10px 15px";
+        logoutBtn.style.fontSize = "12px";
+        logoutBtn.style.padding = "8px 14px";
+        userInfo.style.fontSize = "11px";
+      } else {
+        headerControl.style.top = "20px";
+        headerControl.style.right = "20px";
+        headerControl.style.padding = "15px 20px";
+        logoutBtn.style.fontSize = "13px";
+        logoutBtn.style.padding = "10px 18px";
+        userInfo.style.fontSize = "12px";
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+    handleResize(); // Initial call
   }
 }
 

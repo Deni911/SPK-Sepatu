@@ -1,14 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: Arial, sans-serif;
+  font-family: 'Nunito', sans-serif;
 }
 
 body {
-  background: #f1f5f9;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   padding: 30px;
-  color: #1e293b;
+  color: #e2e8f0;
+  min-height: 100vh;
 }
 
 .container {
@@ -23,20 +26,25 @@ body {
 
 .header h1 {
   font-size: 42px;
-  color: #2563eb;
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .header p {
   margin-top: 10px;
-  color: #64748b;
+  color: #cbd5e1;
 }
 
 .card {
-  background: white;
+  background: rgba(30, 41, 59, 0.6);
+  backdrop-filter: blur(10px);
   padding: 25px;
   border-radius: 16px;
   margin-bottom: 25px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(148, 163, 184, 0.1);
 }
 
 .card-title {
@@ -78,20 +86,23 @@ body {
 input,
 select {
   padding: 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.3);
   border-radius: 10px;
   outline: none;
+  background: rgba(51, 65, 85, 0.5);
+  color: #e2e8f0;
 }
 
 input:focus,
 select:focus {
-  border-color: #2563eb;
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
 }
 
 button {
   border: none;
-  background: #2563eb;
-  color: white;
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  color: #1e293b;
   border-radius: 10px;
   cursor: pointer;
   font-weight: bold;
@@ -99,7 +110,7 @@ button {
 }
 
 button:hover {
-  background: #1d4ed8;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
   transform: translateY(-2px);
 }
 
@@ -114,32 +125,54 @@ button:hover {
 table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+
+thead {
+  display: table-header-group;
+  width: 100%;
+}
+
+tbody {
+  display: table-row-group;
+  width: 100%;
+}
+
+tr {
+  display: table-row;
+  width: 100%;
 }
 
 th {
-  background: #2563eb;
-  color: white;
+  background: rgba(100, 116, 139, 0.5);
+  color: #e2e8f0;
+  font-weight: 600;
+  padding: 12px 8px;
+  text-align: center;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  word-break: break-word;
 }
 
-th,
 td {
-  border: 1px solid #e2e8f0;
-  padding: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 10px 8px;
   text-align: center;
+  color: #e2e8f0;
+  word-break: break-word;
 }
 
 .penilaian-box {
-  background: #f8fafc;
+  background: rgba(51, 65, 85, 0.3);
   padding: 25px;
   border-radius: 12px;
   margin-bottom: 25px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.2);
 }
 
 .penilaian-box h3 {
   margin-bottom: 20px;
   font-size: 18px;
-  color: #2563eb;
+  color: #fbbf24;
 }
 
 .penilaian-grid {
@@ -156,29 +189,32 @@ td {
 .penilaian-grid label {
   margin-bottom: 8px;
   font-weight: 500;
-  color: #1e293b;
+  color: #e2e8f0;
   font-size: 14px;
 }
 
 .penilaian-grid input {
   padding: 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.3);
   border-radius: 10px;
   outline: none;
   font-size: 14px;
+  background: rgba(51, 65, 85, 0.5);
+  color: #e2e8f0;
 }
 
 .penilaian-grid input:focus {
-  border-color: #2563eb;
-  background: #f0f9ff;
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
 }
 
 .hasil-item {
-  background: #eff6ff;
-  border-left: 5px solid #2563eb;
+  background: rgba(100, 116, 139, 0.2);
+  border-left: 5px solid #fbbf24;
   padding: 18px;
   border-radius: 10px;
   margin-bottom: 15px;
+  color: #e2e8f0;
 }
 
 .hasil-item h3 {
@@ -186,8 +222,8 @@ td {
 }
 
 .rank-1 {
-  border-left: 5px solid #16a34a;
-  background: #f0fdf4;
+  border-left: 5px solid #10b981;
+  background: rgba(16, 185, 129, 0.1);
 }
 
 @media (max-width: 768px) {
@@ -252,15 +288,16 @@ td {
 }
 
 .modal-content {
-  background: white;
+  background: #1e293b;
   padding: 30px;
   border-radius: 16px;
   max-width: 450px;
   width: 90%;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
   animation: modalSlideIn 0.3s ease-out;
   position: relative;
   z-index: 10000;
+  border: 1px solid rgba(148, 163, 184, 0.1);
 }
 
 @keyframes modalSlideIn {
@@ -276,13 +313,13 @@ td {
 
 .modal-content h3 {
   margin-bottom: 15px;
-  color: #1e293b;
+  color: #e2e8f0;
   font-size: 20px;
 }
 
 .modal-content p {
   margin-bottom: 25px;
-  color: #64748b;
+  color: #cbd5e1;
   line-height: 1.5;
 }
 
@@ -314,12 +351,13 @@ td {
 }
 
 .btn-cancel {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: rgba(148, 163, 184, 0.2);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.3);
 }
 
 .btn-cancel:hover {
-  background: #cbd5e1;
+  background: rgba(148, 163, 184, 0.3);
 }
 
 @media (max-width: 768px) {
@@ -380,16 +418,21 @@ td {
 
 @media (max-width: 480px) {
   body {
-    padding: 12px;
+    padding: 10px;
   }
 
   .header h1 {
-    font-size: 32px;
+    font-size: 28px;
+  }
+
+  .header {
+    margin-bottom: 20px;
   }
 
   .card {
-    padding: 18px;
-    margin-bottom: 20px;
+    padding: 15px;
+    margin-bottom: 15px;
+    overflow-x: auto;
   }
 
   .form-grid,
@@ -425,5 +468,45 @@ td {
     padding: 12px;
     font-size: 14px;
     min-height: 42px;
+  }
+
+  table {
+    font-size: 12px;
+    width: 100%;\n    table-layout: fixed;
+  }
+
+  thead {
+    display: table-header-group;
+    width: 100%;
+  }
+
+  tbody {
+    display: table-row-group;
+    width: 100%;
+  }
+
+  tr {
+    display: table-row;
+    width: 100%;
+  }
+
+  td,
+  th {
+    padding: 8px 6px;
+    font-size: 11px;
+    word-break: break-word;
+  }
+
+  .action-buttons {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .btn-edit,
+  .btn-hapus {
+    min-width: 50px;
+    padding: 8px 10px;
+    font-size: 11px;
+    min-height: 36px;
   }
 }
