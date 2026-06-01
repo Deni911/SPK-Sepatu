@@ -5,6 +5,8 @@
   padding: 0;
   box-sizing: border-box;
   font-family: 'Nunito', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-backface-visibility: hidden;
 }
 
 body {
@@ -12,6 +14,17 @@ body {
   padding: 30px;
   color: #e2e8f0;
   min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  background: inherit;
+  z-index: -1;
 }
 
 .container {
@@ -45,6 +58,16 @@ body {
   margin-bottom: 25px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(148, 163, 184, 0.1);
+  transform: translateZ(0);
+  will-change: auto;
+}
+
+@media (max-width: 768px) {
+  .card {
+    backdrop-filter: blur(5px);
+    padding: 18px;
+    margin-bottom: 18px;
+  }
 }
 
 .card-title {
@@ -91,6 +114,9 @@ select {
   outline: none;
   background: rgba(51, 65, 85, 0.5);
   color: #e2e8f0;
+  transition: border-color 0.2s, background 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 input:focus,
@@ -99,14 +125,37 @@ select:focus {
   background: rgba(251, 191, 36, 0.1);
 }
 
-button {
-  border: none;
-  background: linear-gradient(135deg, #fbbf24, #f97316);
-  color: #1e293b;
-  border-radius: 10px;
-  cursor: pointer;
-  font-weight: bold;
-  transition: all 0.3s ease;
+@media (max-width: 768px) {
+
+  input,
+  select {
+    font-size: 16px;
+    transform: translateZ(0);
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+}
+
+button:hover {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  transform: translateY(-2px) translateZ(0);
+}
+
+button:active {
+  transform: translateY(0) translateZ(0);
+}
+
+@media (max-width: 768px) {
+
+  button {
+    transition: all 0.2s ease;
+  }
+
+  button:hover {
+    transform: translateY(0) translateZ(0);
+  }
+
 }
 
 button:hover {
@@ -179,11 +228,13 @@ td {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 20px;
+  will-change: auto;
 }
 
 .penilaian-grid > div {
   display: flex;
   flex-direction: column;
+  transform: translateZ(0);
 }
 
 .penilaian-grid label {
@@ -215,6 +266,8 @@ td {
   border-radius: 10px;
   margin-bottom: 15px;
   color: #e2e8f0;
+  transform: translateZ(0);
+  will-change: auto;
 }
 
 .hasil-item h3 {
@@ -227,10 +280,62 @@ td {
 }
 
 @media (max-width: 768px) {
+  body {
+    padding: 15px;
+  }
+
   .form-grid,
   .form-grid-alternatif,
   .penilaian-grid {
     grid-template-columns: 1fr;
+  }
+
+  .header h1 {
+    font-size: 32px;
+  }
+
+  .card {
+    backdrop-filter: blur(5px);
+  }
+
+  table {
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 8px 4px;
+  }
+
+  .form-grid button {
+    padding: 12px 20px;
+    min-height: 48px;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  .modal-content {
+    padding: 25px;
+    width: 95%;
+  }
+
+  .form-grid-alternatif {
+    grid-template-columns: 1fr;
+  }
+
+  .form-grid-alternatif button {
+    padding: 12px 20px;
+    min-height: 48px;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  .penilaian-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .action-buttons {
+    flex-direction: column;
   }
 }
 
@@ -360,62 +465,6 @@ td {
   background: rgba(148, 163, 184, 0.3);
 }
 
-@media (max-width: 768px) {
-  body {
-    padding: 15px;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .form-grid button {
-    padding: 12px 20px;
-    min-height: 48px;
-    font-size: 14px;
-    width: 100%;
-  }
-
-  .modal-content {
-    padding: 25px;
-    width: 95%;
-  }
-
-  .form-grid-alternatif {
-    grid-template-columns: 1fr;
-  }
-
-  .form-grid-alternatif button {
-    padding: 12px 20px;
-    min-height: 48px;
-    font-size: 14px;
-    width: 100%;
-  }
-
-  .penilaian-grid {
-    grid-template-columns: 1fr;
-    gap: 15px;
-  }
-
-  .action-buttons {
-    gap: 10px;
-  }
-
-  .btn-edit,
-  .btn-hapus {
-    padding: 12px 16px;
-    font-size: 13px;
-    min-width: 70px;
-    min-height: 40px;
-  }
-
-  .btn-hitung {
-    padding: 14px;
-    font-size: 15px;
-    min-height: 45px;
-  }
-}
-
 @media (max-width: 480px) {
   body {
     padding: 10px;
@@ -432,7 +481,7 @@ td {
   .card {
     padding: 15px;
     margin-bottom: 15px;
-    overflow-x: auto;
+    overflow-x: hidden;
   }
 
   .form-grid,
@@ -472,22 +521,8 @@ td {
 
   table {
     font-size: 12px;
-    width: 100%;\n    table-layout: fixed;
-  }
-
-  thead {
-    display: table-header-group;
     width: 100%;
-  }
-
-  tbody {
-    display: table-row-group;
-    width: 100%;
-  }
-
-  tr {
-    display: table-row;
-    width: 100%;
+    table-layout: fixed;
   }
 
   td,

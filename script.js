@@ -71,7 +71,7 @@ function setupUserHeader() {
   border-radius: 12px;
   border: 1px solid rgba(148, 163, 184, 0.2);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-`; 
+`;
 
     // User info
     const userInfo = document.createElement("p");
@@ -118,26 +118,30 @@ function setupUserHeader() {
     headerControl.appendChild(logoutBtn);
     document.body.appendChild(headerControl);
 
-    // Add media query handler untuk responsive
+    // Add media query handler untuk responsive dengan debounce
+    let resizeTimeout;
     const handleResize = () => {
-      if (window.innerWidth < 480) {
-        headerControl.style.top = "10px";
-        headerControl.style.right = "10px";
-        headerControl.style.padding = "10px 15px";
-        logoutBtn.style.fontSize = "12px";
-        logoutBtn.style.padding = "8px 14px";
-        userInfo.style.fontSize = "11px";
-      } else {
-        headerControl.style.top = "20px";
-        headerControl.style.right = "20px";
-        headerControl.style.padding = "15px 20px";
-        logoutBtn.style.fontSize = "13px";
-        logoutBtn.style.padding = "10px 18px";
-        userInfo.style.fontSize = "12px";
-      }
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        if (window.innerWidth < 480) {
+          headerControl.style.top = "10px";
+          headerControl.style.right = "10px";
+          headerControl.style.padding = "10px 15px";
+          logoutBtn.style.fontSize = "12px";
+          logoutBtn.style.padding = "8px 14px";
+          userInfo.style.fontSize = "11px";
+        } else {
+          headerControl.style.top = "20px";
+          headerControl.style.right = "20px";
+          headerControl.style.padding = "15px 20px";
+          logoutBtn.style.fontSize = "13px";
+          logoutBtn.style.padding = "10px 18px";
+          userInfo.style.fontSize = "12px";
+        }
+      }, 150);
     };
 
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
     handleResize(); // Initial call
   }
 }
@@ -649,44 +653,53 @@ function renderFormPenilaian() {
     formPenilaian.innerHTML += html;
   });
 
-  // Tambahkan event listener untuk validasi input
-  document.querySelectorAll(".input-penilaian").forEach((input) => {
-    input.addEventListener("input", function () {
-      const maxVal = this.getAttribute("data-max");
-      const minVal = this.getAttribute("data-min");
-      const kriteria = this.getAttribute("data-kriteria");
+  // Gunakan event delegation untuk better performance pada mobile
+  let inputTimeout;
+  formPenilaian.addEventListener(
+    "input",
+    function (e) {
+      if (e.target.classList.contains("input-penilaian")) {
+        clearTimeout(inputTimeout);
+        inputTimeout = setTimeout(() => {
+          const input = e.target;
+          const maxVal = input.getAttribute("data-max");
+          const minVal = input.getAttribute("data-min");
+          const kriteria = input.getAttribute("data-kriteria");
 
-      // Extract numeric value (remove format if exists)
-      let nilai = parseFloat(this.value.replace(/\./g, ""));
+          // Extract numeric value (remove format if exists)
+          let nilai = parseFloat(input.value.replace(/\./g, ""));
 
-      // Auto-format Rupiah untuk Harga
-      if (kriteria.includes("harga")) {
-        if (!isNaN(nilai) && nilai !== "") {
-          this.value = formatRupiah(nilai);
-        }
-        return; // Skip validasi untuk Harga
+          // Auto-format Rupiah untuk Harga
+          if (kriteria.includes("harga")) {
+            if (!isNaN(nilai) && nilai !== "") {
+              input.value = formatRupiah(nilai);
+            }
+            return; // Skip validasi untuk Harga
+          }
+
+          if (isNaN(nilai)) return;
+
+          if (maxVal !== "null" && nilai > maxVal) {
+            input.value = maxVal;
+            let namaField = kriteria.includes("ketahanan")
+              ? "Ketahanan"
+              : kriteria.includes("kenyamanan")
+                ? "Kenyamanan"
+                : kriteria.includes("berat")
+                  ? "Berat"
+                  : kriteria;
+            showNotification(`${namaField} hanya boleh maksimal ${maxVal}`);
+          }
+
+          if (minVal !== "null" && nilai < minVal && input.value !== "") {
+            input.value = minVal;
+            showNotification(`${namaField} minimal harus ${minVal}`);
+          }
+        }, 100);
       }
-
-      if (isNaN(nilai)) return;
-
-      if (maxVal !== "null" && nilai > maxVal) {
-        this.value = maxVal;
-        let namaField = kriteria.includes("ketahanan")
-          ? "Ketahanan"
-          : kriteria.includes("kenyamanan")
-            ? "Kenyamanan"
-            : kriteria.includes("berat")
-              ? "Berat"
-              : kriteria;
-        showNotification(`${namaField} hanya boleh maksimal ${maxVal}`);
-      }
-
-      if (minVal !== "null" && nilai < minVal && this.value !== "") {
-        this.value = minVal;
-        showNotification(`${namaField} minimal harus ${minVal}`);
-      }
-    });
-  });
+    },
+    { passive: true },
+  );
 }
 
 function hitungSAW() {
